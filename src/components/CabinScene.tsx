@@ -1,4 +1,5 @@
 import ChalkboardPortfolio from "@/components/ChalkboardPortfolio";
+import WoodenDesk from "@/components/WoodenDesk";
 
 /**
  * Two snap points share one continuous, proportionally scaled cabin image.
@@ -18,7 +19,7 @@ export default function CabinScene() {
       <section
         className="cabin-scene__section--bottom cabin-scene__section--desk"
         aria-label="Wooden desk area"
-      />
+      ><WoodenDesk /></section>
     </main>
   );
 }
