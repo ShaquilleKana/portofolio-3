@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { contactEmail, experiences, projects } from "@/data/portfolio";
+import { contactEmail, projects } from "@/data/portfolio";
+import { experiences } from "@/data/experiences";
 
 type ModalKind = "experience" | "projects" | "contact";
+const subscribeToNothing = () => () => {};
 
 const objects: { kind: ModalKind; label: string; src: string; width: number; height: number }[] = [
   { kind: "experience", label: "Open experience", src: "/images/portfolio_print_stack.png", width: 600, height: 470 },
@@ -15,10 +17,9 @@ const objects: { kind: ModalKind; label: string; src: string; width: number; hei
 
 export default function WoodenDesk() {
   const [activeModal, setActiveModal] = useState<ModalKind | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const [feedback, setFeedback] = useState("");
-
-  useEffect(() => setMounted(true), []);
+  const [experienceIndex, setExperienceIndex] = useState(0);
 
   useEffect(() => {
     if (!activeModal) return;
@@ -53,17 +54,35 @@ export default function WoodenDesk() {
     setFeedback("Your email app should open with this message ready to send.");
   }
 
+  function moveExperience(direction: number) {
+    setExperienceIndex((index) => (index + direction + experiences.length) % experiences.length);
+  }
+
   const modal = activeModal && mounted ? createPortal(
-    <div className="portfolio-modal__overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveModal(null); }}>
+    <div className={`portfolio-modal__overlay${activeModal === "experience" ? " portfolio-modal__overlay--experience" : ""}`} onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveModal(null); }}>
       <section className={`portfolio-modal portfolio-modal--${activeModal}`} role="dialog" aria-modal="true" aria-labelledby="portfolio-modal-title">
         <button className="portfolio-modal__close" type="button" onClick={() => setActiveModal(null)} aria-label="Close dialog">×</button>
-        {activeModal === "experience" && <>
-          <p className="portfolio-modal__eyebrow">A few chapters so far</p>
-          <h2 id="portfolio-modal-title">My Experience</h2>
-          <div className="experience-list">{experiences.map((item) => <article className="experience-card" key={item.organization}>
-            <span className="experience-card__mark" aria-hidden="true">✦</span><div><h3>{item.organization}</h3><p className="experience-card__role">{item.role}{item.period && ` · ${item.period}`}</p>{item.description && <p>{item.description}</p>}</div>
-          </article>)}</div>
-        </>}
+        {activeModal === "experience" && <div className="experience-scrapbook" key={experiences[experienceIndex].id}>
+          <p className="experience-scrapbook__eyebrow">A few chapters so far</p>
+          <div className="experience-scrapbook__stage">
+            {experiences[experienceIndex].photos.map((photo, index) => <figure className="experience-photo" key={`${photo.image}-${index}`} style={{ left: `${photo.position.x}%`, top: `${photo.position.y}%`, width: `${photo.width}%`, transform: `rotate(${photo.rotation}deg)` }}>
+              <Image src={photo.image} alt={`${experiences[experienceIndex].organization} experience photo ${index + 1}`} width={photo.imageWidth} height={photo.imageHeight} priority />
+            </figure>)}
+            <article className="experience-note" aria-live="polite">
+              <Image className="experience-note__paper" src="/images/Experience/Stickynote.png" alt="" width={385} height={325} priority />
+              <div className="experience-note__content">
+                <p className="experience-note__label">Experience</p>
+                <h2 id="portfolio-modal-title">{experiences[experienceIndex].organization}</h2>
+                <p className="experience-note__position">{experiences[experienceIndex].position}</p>
+                <p className="experience-note__period">{experiences[experienceIndex].period}</p>
+                <p className="experience-note__description">{experiences[experienceIndex].description}</p>
+              </div>
+            </article>
+            <button className="experience-arrow experience-arrow--previous" type="button" onClick={() => moveExperience(-1)} aria-label="Previous experience">‹</button>
+            <button className="experience-arrow experience-arrow--next" type="button" onClick={() => moveExperience(1)} aria-label="Next experience">›</button>
+            <p className="experience-counter" aria-live="polite">{String(experienceIndex + 1).padStart(2, "0")} / {String(experiences.length).padStart(2, "0")}</p>
+          </div>
+        </div>}
         {activeModal === "projects" && <>
           <p className="portfolio-modal__eyebrow">Ideas made tangible</p><h2 id="portfolio-modal-title">My Projects</h2>
           <div className="project-grid">{projects.map((project) => <article className="project-card" key={project.name}><span aria-hidden="true">▱</span><h3>{project.name}</h3><p>{project.description}</p>{project.technologies.length > 0 && <small>{project.technologies.join(" · ")}</small>}</article>)}</div>
